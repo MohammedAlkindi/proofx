@@ -72,6 +72,17 @@ def gz_sha256(path: Path) -> str:
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def gz_lines(path: Path) -> list[bytes]:
+    """Decompressed lines with line endings removed.
+
+    The frozen study.py writes runs.jsonl.gz in gzip text mode without newline="",
+    so the committed file (written on Windows) ends lines with CRLF and a Linux
+    rerun with LF. Comparing lines makes the check about content, not platform.
+    """
+    with gzip.open(path, "rb") as f:
+        return f.read().splitlines()
+
+
 def load_json(path: Path) -> object:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -94,7 +105,7 @@ def part1(work: Path, corrupt: bool) -> None:
     committed = COL004 / "test"
     for name in ("selections.jsonl.gz", "reference.csv.gz", "runs.jsonl.gz"):
         check(
-            gz_sha256(out / name) == gz_sha256(committed / name),
+            gz_lines(out / name) == gz_lines(committed / name),
             f"regenerated {name} equals committed",
         )
     check(
