@@ -1,0 +1,9 @@
+# LaTeX build output; the PDF is distributed separately, not committed.
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.pdf
+build.out

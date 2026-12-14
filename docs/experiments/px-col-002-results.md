@@ -67,8 +67,13 @@ not an expectation of per-run efficiency ratios.
 
 The predeclared criterion, exceeding uniform expectation in all three intervals
 at budget 1,024, was met. This does not make growth ranking the best method:
-the simpler prefix odd-count ablation is better in all three ranges and
-ascending selection has higher transition yield in two. Selecting the odd-count
+the simpler prefix odd-count ablation is better in all three ranges.
+Ascending selection appears to have higher transition yield in two ranges, but
+that is mostly an artifact of the labels: the smaller-input tie rule decides
+5,935 of the 15,024 targets (39.5%), and ascending selection shares it. Under
+tie-fair credit its yields are 1.066, 1.136 and 1.072 (see
+`scripts/research/col002_reanalysis/` and the note in `docs/paper/collatz-note/`).
+Selecting the odd-count
 variant on these results would require a new prospective evaluation before
 claiming its transfer performance as a newly selected method.
 

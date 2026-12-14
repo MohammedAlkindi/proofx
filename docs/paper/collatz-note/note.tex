@@ -1,0 +1,424 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\newcommand{\C}{C}
+\newcommand{\tauf}{\tau}
+
+\title[Prefix screening for long Collatz trajectories]{Prefix screening for long Collatz trajectories:\\ a cost-accounted benchmark}
+\author{Mohammed Alkindi}
+\date{Draft of 14 December 2026. Not submitted or peer reviewed.}
+\keywords{Collatz iteration, total stopping time, successive halving, reproducible computation}
+\subjclass[2020]{Primary 11B83; Secondary 11Y16}
+
+\begin{document}
+
+\begin{abstract}
+We measure how well short trajectory prefixes select integers with long total
+stopping time under the ordinary $3n+1$ map when every computed step is charged
+to the selector. Two known facts account for most of the results. First, the number of
+odd steps in a 32-step prefix predicts total stopping time through the drift of
+the standard random-walk model: the fitted slope, 18.2 to 20.4 steps per extra
+odd step, is close to the model's $10.43\ln 6 \approx 18.7$, and the prefix
+explains only about 20\% of the variance. Second, successive halving, a standard
+elimination method from the bandit literature, pays for long prefixes only on
+survivors. In a comparison frozen in advance (by commit order in the author's
+repository) on 24 new windows of 100{,}000 integers from about $3.5\times10^7$
+to $2.5\times10^{11}$, halving retrieved more upper-tail targets per charged step
+than single-stage odd-count screening in all 24 windows (median ratio 1.196).
+The halving schedule was chosen after inspecting earlier data, halving used
+twice the proposals and 1.35 times the charged steps of that baseline, and
+steps are not time, so no speed claim is made. We also report that 39.5\% of
+the targets in an earlier study were decided by its tie-breaking rule, which
+flattered every selector that shared the rule. Nothing here bears on the
+Collatz conjecture. All code and data are in the ProofX repository, and one
+command reruns the study and reproduces the numbers.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+The ordinary Collatz map is $\C(n)=n/2$ for even $n$ and $\C(n)=3n+1$ for odd
+$n$. The total stopping time $\tauf(n)$ is the number of steps to the first~1.
+This note studies a finite retrieval task: inside a window of consecutive
+integers, find inputs whose $\tauf$ is in the top 5\% of their size stratum,
+while paying for every step of $\C$ that the selector computes, including steps
+spent on inputs it rejects.
+
+A natural selector computes a short prefix of each candidate's trajectory and
+keeps the candidates whose prefix grew most. We report three things.
+\begin{enumerate}
+\item Why such prefixes work at all. The effect is the drift of the classical
+random-walk model of the $3n+1$ map \cite{Lagarias85,KontorovichLagarias}.
+The measured slope of $\tauf$ on prefix odd count matches the model, and the
+prefix is a weak predictor (Section~\ref{sec:drift}).
+\item A scoring artifact. In an earlier frozen study (PX-COL-002), 39.5\% of the
+targets were decided by the rule that breaks ties in $\tauf$ toward smaller
+inputs. Selectors that also prefer smaller inputs on ties were credited for
+agreeing with the label rule (Section~\ref{sec:ties}).
+\item A frozen comparison (PX-COL-004) of successive halving \cite{Karnin} against
+single-stage odd-count screening on 24 new windows, with every caveat attached
+(Section~\ref{sec:halving}).
+\end{enumerate}
+
+We make no novelty claim. The drift is textbook, and successive halving
+(called sequential halving by Karnin, Koren and Somekh) is a standard method for
+best-arm identification and hyperparameter search
+\cite{Karnin,JamiesonTalwalkar}. What the note adds is a cost-accounted
+measurement: a protocol committed before labels were computed, a verifier
+written separately from the study code, adverse results kept, and a
+one-command reproduction.
+
+The task is synthetic. Searches for Collatz records and verification bounds
+want exact maxima or exhaustive coverage and use exact sieves and cut-offs
+\cite{OliveiraESilva,LeavensVermeulen,Barina2025}; a ranking heuristic that
+finds about 1.2 times more top-5\% inputs per step has no demonstrated use
+there. All windows lie far inside the range where the conjecture has been
+verified \cite{Barina2025}.
+
+\section{Setup}\label{sec:setup}
+
+\emph{Windows, strata and targets.} A window is $100{,}000$ consecutive
+integers split into 16 strata of 6{,}250. In each stratum the 313 inputs with
+the largest $\tauf$ are targets (5.008\%). Because $\tauf$ takes few values,
+many inputs tie at the 313th value. We score with two rules. \emph{Label credit}
+breaks those ties toward smaller inputs, as PX-COL-002 did. \emph{Tie-fair
+credit} counts an input strictly above the threshold as 1 and lets the inputs
+tied at the threshold share the remaining slots equally. Both give the same
+expected credit to a uniform sample.
+
+\emph{Selection.} For a quota $B$, each stratum gets $q=B/16$ selections. A
+policy draws a seeded, outcome-independent pool of proposals, may compute
+prefixes of length $h$ (stopping early at~1), and selects $q$ inputs. All
+policies in a study share nested pools, so comparisons are paired by seed.
+
+\emph{Charged work.} Let $a_h(n)=\min\{h,\tauf(n)\}$ be the prefix steps
+actually run for proposal $n$ at its final depth, $P$ the pool and $S\subseteq P$
+the selected inputs. The charge is
+\[
+W=\sum_{n\in P}a_h(n)+\sum_{n\in S}\bigl(\tauf(n)-a_h(n)\bigr)
+=\sum_{n\in S}\tauf(n)+\sum_{n\in P\setminus S}a_h(n),
+\]
+so rejected prefixes are paid for and selected prefixes are not paid twice. A
+uniform sample pays $\sum_{n\in S}\tauf(n)$. Steps are ordinary transitions;
+bit width, sorting and interpreter overhead are not priced.
+
+\emph{Yield.} The primary measure is pooled credit divided by pooled charged
+steps over the seeds of a window, divided by the same ratio for the exact
+expectation under uniform sampling. A value of 1.2 means 20\% more target
+credit per charged step than uniform sampling is expected to give. Seeds
+describe algorithmic variation on fixed labels; the window is the unit of
+inference, and nothing is claimed about integers outside the windows.
+
+\section{Why prefix odd count predicts total stopping time}\label{sec:drift}
+
+Fix a prefix of $h$ steps from $n$ that does not reach~1, with $k$ odd steps and
+$m=h-k$ halvings, and let $x_h=\C^h(n)$. Unrolling the map gives the affine
+identity
+\begin{equation}\label{eq:affine}
+2^m x_h = 3^k n + c,\qquad 0\le c,
+\end{equation}
+where $c$ depends only on the positions of the odd steps \cite{Terras,Lagarias85}.
+Since each odd step except possibly the last is followed by a halving,
+$c\le 2^{m+1-k}(3^k-2^k)$ for $k\ge1$, the ordinary-map form of a bound of
+Rozier and Terracol \cite{RozierTerracol}. Hence
+\[
+\ln x_h=\ln n+k\ln 3-m\ln 2+\delta,\qquad 0\le\delta<\ln(1+2^m/n).
+\]
+At fixed $h$, one more odd step multiplies $3^k/2^m$ by 6, while the
+correction factor $e^\delta$ is below 6 whenever $2^m<5n$. With $h=32$ this holds for 92.1\% of the inputs in the
+window at $2^{21}$ and for all inputs in the two larger windows of
+Section~\ref{sec:ties}. Where it holds, ranking prefixes by the ratio $x_h/n$
+agrees with ranking by $k$ except within a level of~$k$. (In PX-COL-002
+the two rankings selected the same input 81--82\% of the time.)
+
+The random-walk model treats parities as fair coin flips for the shortcut map
+$T(n)=(3n+1)/2$ or $n/2$, under which the expected number of $T$-steps from $x$
+to~1 is about $(2/\ln\frac43)\ln x$ \cite{KontorovichLagarias}. An
+odd $T$-step is two ordinary steps, so one $T$-step is on average 1.5 ordinary
+steps and changes $\ln x$ by $\tfrac12\ln\tfrac34$ on average. The expected
+number of remaining ordinary steps is therefore
+\[
+\frac{1.5}{\tfrac12\ln\frac43}\ln x=\frac{3}{\ln\frac43}\ln x\approx 10.43\ln x .
+\]
+Within a stratum $n$ is nearly constant. Replacing one halving in the prefix by
+an odd step multiplies $3^k/2^m$ by $3\cdot 2=6$, so the model predicts that
+$\tauf(n)$ rises by $10.43\ln 6\approx 18.68$ steps per extra odd step in the
+prefix, whatever the prefix length.
+
+Table~\ref{tab:drift} gives least-squares slopes of $\tauf$ on $k$, pooled over
+the 16 strata of each of the three PX-COL-002 test windows. At $h=16$ and $32$ the slopes are within
+3\% of the model in the first two windows and 8--9\% above it in the third. The
+explained variance is small: about 0.2 at $h=32$ and 0.34 to 0.43 at $h=64$.
+Most of the variation in $\tauf$ comes from the part of the trajectory the
+prefix does not see. Two departures are left unexplained here: the slope
+falls to 15.1 at $h=64$ in the first window, and the mean of $\tauf$ in the
+third window is 195.8 against a model value of 209.6.
+
+\begin{table}[h]
+\caption{Slope of $\tauf$ on prefix odd count $k$ (steps per extra odd step) and
+$R^2$, PX-COL-002 test windows. Model slope: 18.68.}\label{tab:drift}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{$h=16$} & \multicolumn{2}{c}{$h=32$} & \multicolumn{2}{c}{$h=64$}\\
+Window start & slope & $R^2$ & slope & $R^2$ & slope & $R^2$\\
+\midrule
+$2^{21}=2{,}097{,}152$ & 18.22 & 0.116 & 18.17 & 0.223 & 15.10 & 0.430\\
+$2^{25}=33{,}554{,}432$ & 18.61 & 0.088 & 18.58 & 0.172 & 18.11 & 0.336\\
+$2^{29}=536{,}870{,}912$ & 20.18 & 0.110 & 20.44 & 0.220 & 18.65 & 0.365\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The identity \eqref{eq:affine}, the bound on $c$, the endpoint bounds and the
+fact that the first $h$ parities depend only on $n \bmod 2^h$ are proved in core
+Lean~4 in \path{ProofX/Trajectory.lean} (\texttt{trajectory\_expansion},
+\texttt{hornerConstant\_sharp}, \texttt{trajectory\_endpoint\_bounds},
+\texttt{parityAt\_congr}). These are translations of classical facts
+\cite{Terras,Lagarias85,RozierTerracol} to the ordinary map, not new
+mathematics, and no experiment depends on them.
+
+\section{PX-COL-002 and the tie-breaking artifact}\label{sec:ties}
+
+PX-COL-002 froze a \emph{growth} policy: draw four proposals per selection,
+compute a 32-step prefix of each (the length was chosen from $\{8,16,32\}$ on
+development data), and select the largest exact ratios $x_h/n$, smaller input
+first on ties. It was evaluated on three windows starting at $2^{21}$, $2^{25}$
+and $2^{29}$, with 32 seeds and $B=1024$, against six other policies on the
+same pools. It met its prespecified criterion (yield above uniform in all three
+windows: 1.264, 1.262, 1.251), but three controls beat it under label credit in
+at least one window: the odd-count ablation (rank by $k$, same pools) in all
+three, selecting the smallest pool inputs (\emph{ascending}) in two, and an
+older input-bit priority score in two (1.392 and 1.293). Under tie-fair credit
+the input-bit score falls below growth in all three windows.
+
+The tie rule explains most of the ascending result. In the 48 test strata the 313th
+largest value of $\tauf$ is shared by 306 inputs on average, so 5{,}935 of the
+15{,}024 targets (39.5\%) are targets only because of the smaller-input rule.
+Ascending selection, and odd count and growth on their own ties, prefer smaller
+inputs too, so they are credited partly for agreeing with the labelling
+convention. Table~\ref{tab:ties} rescored the archived selections with tie-fair
+credit. Most of ascending selection's advantage over uniform disappears, but
+not all: on paired seeds it still leads uniform by 4.0, 7.1 and 5.5 tie-fair
+hits (standard errors 1.5, 1.7, 1.0), and in two windows the lowest quarter of
+each stratum holds more than its share of targets (0.28 and 0.27 against 0.19
+in the top quarter), so a residual size effect remains. Odd
+count still beats growth on paired seeds, by 3.5, 7.6 and 5.7 tie-fair hits
+(standard errors 0.8, 1.0, 0.9 over seeds), about half the label-credit margin.
+This rescoring is post hoc. The lesson is general: when a top-$k$ label is
+defined on an integer-valued score, report how many targets the tie rule
+decides, and do not let a selector share the label's tie rule.
+
+\begin{table}[h]
+\caption{PX-COL-002, $B=1024$: yield relative to the exact uniform expectation,
+under the original labels and under tie-fair credit.}\label{tab:ties}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Label credit} & \multicolumn{3}{c}{Tie-fair credit}\\
+Policy & $2^{21}$ & $2^{25}$ & $2^{29}$ & $2^{21}$ & $2^{25}$ & $2^{29}$\\
+\midrule
+Growth (frozen) & 1.264 & 1.262 & 1.251 & 1.279 & 1.319 & 1.293\\
+Odd count & 1.353 & 1.397 & 1.361 & 1.314 & 1.392 & 1.355\\
+Ascending & 1.243 & 1.666 & 1.610 & 1.066 & 1.136 & 1.072\\
+Uniform (realized) & 0.987 & 1.016 & 0.984 & 0.991 & 1.027 & 0.976\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two further PX-COL-002 results stand. A score that ranks by survival to~1
+within the prefix selected exactly the uniform sample in every realization and
+only added screening cost, and the single-machine timings in the archive show
+growth ranking slower than both odd count and uniform sampling, so its yield
+gain is not a speed gain.
+
+An earlier exploratory study, PX-COL-001, expanded six known long-trajectory
+inputs below $10^6$ by inverse steps and nearby residues and found no consistent advantage over
+size-matched uniform sampling (35 targets at 1{,}024 queries against 51.4
+expected). In that study, selecting the smallest inputs within the same size
+quotas found 77. This is not the tie artifact above: with its strata by binary
+length, the tie rule decides only 715 of its 50{,}010 targets (1.4\%). We have
+not explained the 77; it is one deterministic selection in a range explored
+before the study. The PX-COL-001 selections are archived with the earlier
+preprint's evidence package, not in the repository, so the reproduction
+command checks only the tie count.
+
+\section{PX-COL-004: successive halving}\label{sec:halving}
+
+\emph{Origin.} After PX-COL-002, an exploratory scan of its already-labelled
+windows compared three staged schedules with the single-stage policies. The
+best of the three became the hypothesis below. That scan is not evidence for
+the hypothesis; the test windows below are.
+
+\emph{Protocol.} The protocol, study code, independent verifier, tests and
+development results were committed (commit \texttt{13716c5}) before any test
+label was computed. The 24 test windows were drawn by a seeded generator, six
+per octave $[2^e,2^{e+1})$ for $e=25,29,33,37$, each at least 100{,}000 away
+from the others, from the PX-COL-002 test windows and from the twelve
+exploratory windows of the reanalysis. By program order, the study writes all selections and their SHA-256 hash
+before computing any $\tauf$; the hash was first committed together with the
+results. Policies, with $q$ selections per
+stratum and nested pools:
+\begin{itemize}
+\item \emph{uniform}: the first $q$ pool entries;
+\item \emph{odd32} (the baseline): first $4q$ entries, 32-step prefixes, keep the
+$q$ with most odd steps;
+\item \emph{odd64}: as odd32 with 64-step prefixes;
+\item \emph{halving}: first $8q$ entries; 16 steps, keep $4q$ by odd count; extend
+to 32 steps, keep $2q$; extend to 64 steps, keep $q$.
+\end{itemize}
+Ties within an odd-count level go to a random key, never to the smaller input.
+Credit is tie-fair. The primary endpoint, at $B=1024$ with 32 seeds, was the
+halving/odd32 yield ratio per window; success required halving ahead in at
+least 18 of 24 windows and a median ratio above 1.05.
+
+\emph{Results.} Halving was ahead in all 24 windows. The median ratio was 1.196
+(range 1.086 to 1.297); under no difference, 24 of 24 has one-sided sign-test
+probability $2^{-24}\approx 6\times10^{-8}$. The per-octave medians were 1.197,
+1.196, 1.184 and 1.202, with no trend in size. At $B=256$ halving was also ahead
+in 24 of 24 (median 1.183). Under label credit the median yields are 1.660 (halving), 1.414 (odd32) and
+1.006 (uniform). The verifier, a separate implementation by the same author that imports
+nothing from the study code, recomputed the windows,
+pools, prefixes, 2{,}400{,}000 stopping times and all 6{,}144 policy
+realizations and matched them exactly. With a deliberately perturbed stopping
+time it fails, as designed; that check exercises the stopping-time comparison,
+not the selection logic.
+
+\begin{table}[h]
+\caption{PX-COL-004, $B=1024$, tie-fair credit, 24 test windows: medians across
+windows (with range) of yield relative to the uniform expectation, and median
+mean target credit per window (uniform expectation 51.28).}\label{tab:col004}
+\begin{tabular}{lcc}
+\toprule
+Policy & Yield, median (range) & Credit per window\\
+\midrule
+uniform & 1.003 (0.940--1.044) & 51.35\\
+odd32 & 1.407 (1.131--1.682) & 121.27\\
+odd64 & 1.384 (1.092--1.743) & 157.51\\
+halving & 1.681 (1.291--2.167) & 195.74\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Why halving helps.} Section~\ref{sec:drift} shows that longer prefixes
+predict better ($R^2$ about 0.2 at 32 steps, 0.34--0.43 at 64), but a selector
+pays the prefix for every proposal. Odd64 sees more of each orbit yet beat
+odd32 in only 7 of 24 windows, because it pays 64 steps for all $4q$
+proposals. Halving screens $8q$ proposals cheaply and spends the long prefix
+only on the $2q$ survivors. Its prefix budget per selection is at most
+$8\cdot16+4\cdot16+2\cdot32=256$ steps, the same as odd64's $4\cdot 64$.
+Against odd32, halving's median charged work was 1.35 times higher and its
+median credit 1.63 times higher. This account is a reading of the results, not
+a tested causal claim: staging and pool size were not separated prospectively.
+In the exploratory scan on the PX-COL-002 windows, a flat 32-step odd-count
+policy with the larger 8-fold pool did worse than with the 4-fold pool
+(yields 1.15--1.19 against 1.32--1.35), which suggests that the larger pool
+alone does not explain the gain.
+
+\emph{Caveats.}
+\begin{enumerate}
+\item The schedule (8-fold pool; 16, 32 and 64 steps) was chosen post hoc on
+the PX-COL-002 windows from three candidates. No other schedule was tested on
+the new windows.
+\item The prespecified baseline is not matched: halving draws twice as many
+proposals as odd32 and pays about 1.35 times its charged steps. The
+comparison is per charged step, which charges for this, but no flat policy
+with the same pool or the same total work was prespecified. Odd64, a
+prespecified secondary policy, does pay about the same work (median ratio
+1.02); in a post hoc comparison halving was ahead of it in all 24 windows
+(median yield ratio 1.217, range 1.132 to 1.317).
+\item Yield is per charged ordinary step, not per second. No wall-time claim
+is made; integer width, sorting and interpreter overhead are not priced, and
+halving does more sorting and bookkeeping than odd32, so its 1.35-fold step
+cost understates its real extra cost.
+\item The ``prospective'' ordering rests on the author's own commit history:
+the freeze commit (19:27:14) and the results commit (19:38:29, 16 November
+2026) are eleven minutes apart, with no external timestamp. A lint-only commit
+between them reformatted other scripts and one PX-COL-003 test, not the
+PX-COL-004 study, verifier or tests, which are unchanged since the freeze.
+\item The gain is a constant factor of about 1.2 on a synthetic task
+(Section~1). Windows vary widely (odd32 yield ranges from 1.13 to 1.68), which
+is why the window, not the seed or the input, is the unit of inference.
+\end{enumerate}
+
+\section{Scope}
+
+Everything here concerns finite sets of integers whose trajectories are known
+to reach~1. No statement is made about the Collatz conjecture, about integers
+outside the windows, or about record or verification searches. The repository
+also contains 500 Lean certificates of finite facts such as
+\texttt{reachesOneWithin 111 27 = true}, checked by the kernel with an axiom
+audit; they certify those statements only, not the tables or comparisons in
+this note.
+
+\section*{Reproduction and data}
+
+The code and data are in the ProofX repository,
+\url{https://github.com/MohammedAlkindi/proofx}:
+\begin{itemize}
+\item PX-COL-004 study, verifier and data: \path{src/experiments/px-col-004};
+\item protocols and results: \path{docs/experiments/};
+\item PX-COL-002 bundle: \path{src/experiments/px-col-002};
+\item reanalysis scripts: \path{scripts/research/col002_reanalysis}.
+\end{itemize}
+With Python 3.13 and NumPy (tested with 3.13.13 and 2.4.6), the command
+\begin{center}
+\texttt{python scripts/reproduce\_collatz\_note.py}
+\end{center}
+run from a fresh clone reruns the PX-COL-004 test phase from scratch, checks that
+the regenerated selections, stopping times, run records and summary equal the
+committed ones and that the selection hash equals the committed hash, runs the
+verifier, and prints every number in Tables~\ref{tab:drift}--\ref{tab:col004}
+and Sections~\ref{sec:drift}--\ref{sec:halving} except the PX-COL-001 counts
+other than its tie fraction. It takes about three minutes. The option \texttt{--corrupt} adds the corrupted-input check.
+The source of this note is \path{docs/paper/collatz-note/note.tex}. This note
+replaces the 21-page preprint draft of November 2026, which was never
+submitted.
+
+\section*{Acknowledgments}
+
+AI coding assistants, including OpenAI Codex and Anthropic's Claude, were used
+for implementing and checking PX-COL-002 and PX-COL-004, the reanalysis
+scripts and the Lean proofs, for literature searches, and for drafting and
+condensing this note. The author is responsible for the content and for any
+errors.
+
+\begin{thebibliography}{99}
+
+\bibitem{Barina2025} D.~Ba\v{r}ina, Improved verification limit for the
+convergence of the Collatz conjecture, \emph{J. Supercomputing} \textbf{81}
+(2025), 810. doi:10.1007/s11227-025-07337-0.
+
+\bibitem{JamiesonTalwalkar} K.~Jamieson and A.~Talwalkar, Non-stochastic best
+arm identification and hyperparameter optimization, arXiv:1502.07943, 2015.
+
+\bibitem{Karnin} Z.~Karnin, T.~Koren and O.~Somekh, Almost optimal exploration
+in multi-armed bandits, \emph{Proc. ICML}, PMLR \textbf{28} (2013), 1238--1246.
+
+\bibitem{KontorovichLagarias} A.~V.~Kontorovich and J.~C.~Lagarias, Stochastic
+models for the $3x+1$ and $5x+1$ problems, in \emph{The Ultimate Challenge: The
+$3x+1$ Problem}, AMS, 2010, 131--188. arXiv:0910.1944.
+
+\bibitem{Lagarias85} J.~C.~Lagarias, The $3x+1$ problem and its
+generalizations, \emph{Amer. Math. Monthly} \textbf{92} (1985), 3--23.
+
+\bibitem{LeavensVermeulen} G.~T.~Leavens and M.~Vermeulen, $3x+1$ search
+programs, Technical Report TR92-01, Department of Computer Science, Iowa State
+University, 1992.
+
+\bibitem{OliveiraESilva} T.~Oliveira e Silva, Maximum excursion and stopping
+time record-holders for the $3x+1$ problem: computational results, \emph{Math.
+Comp.} \textbf{68} (1999), 371--384.
+
+\bibitem{RozierTerracol} O.~Rozier and C.~Terracol, Paradoxical behavior in
+Collatz sequences, arXiv:2502.00948, 2025.
+
+\bibitem{Terras} R.~Terras, A stopping time problem on the positive integers,
+\emph{Acta Arith.} \textbf{30} (1976), 241--252.
+
+\end{thebibliography}
+
+\end{document}

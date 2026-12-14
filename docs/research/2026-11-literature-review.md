@@ -1,5 +1,12 @@
 # ProofX Collatz work against the literature (November 2026)
 
+**Update, 14 December 2026.** The "to our knowledge" novelty statement for
+staged screening (Section 1b) and the heading of Section 3 are withdrawn. The
+current write-up, `docs/paper/collatz-note/note.tex`, makes no novelty claim:
+the prefix effect is the known random-walk drift and the screening method is
+successive halving. Section 3 below records what was new to this project, not
+to the literature. The rest of this review is kept as a dated record.
+
 Written 16 November 2026; second reading round added 17 November 2026. It covers PX-COL-001/002 as published in the preprint
 ("Finite-prefix selection of long Collatz trajectories with ProofX", Drive copy
 dated 10 November 2026), `ProofX/Trajectory.lean`, the PX-COL-003 protocol and

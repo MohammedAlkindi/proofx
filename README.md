@@ -55,8 +55,14 @@ The comparison measures retrieval of low observed-to-asymptotic partition
 ratios, not progress toward disproving Goldbach. It is a small methodological
 example, not a claim of a competitive search bound or statistical superiority.
 
-Other modules have different maturity levels. Collatz ranking has no published
-baseline study yet. Riemann calculations are numerical diagnostics;
+The Collatz prefix-screening studies (PX-COL-002 and PX-COL-004) are written up
+as a short note, [`docs/paper/collatz-note/note.tex`](docs/paper/collatz-note/note.tex).
+Their effect is the known random-walk drift plus successive halving, a standard
+method; the note makes no novelty or speed claim.
+`python scripts/reproduce_collatz_note.py` reruns PX-COL-004 from scratch and
+recomputes the note's numbers (all but the archived PX-COL-001 selection counts).
+
+Other modules have different maturity levels. Riemann calculations are numerical diagnostics;
 `mpmath.zetazero` returns zeros on the critical line by construction and cannot
 search for off-line zeros. Older experimental modules remain excluded from
 some quality gates; see [quality scope](docs/quality-scope.md).
@@ -167,6 +173,10 @@ least 4, that 5 + 23 = 28, and that both summands are prime — each verified
 against a trial-division bound the exporter supplies, so the kernel checks one
 multiplication instead of computing a square root. `isPrime_of_isPrimeWithBound`
 proves once that such a bound really does establish primality.
+
+`ProofX/Trajectory.lean` also proves, in core Lean, classical identities and
+bounds for ordinary-map trajectories (see [docs/lean4.md](docs/lean4.md)). They
+are not new mathematics and no experiment depends on them.
 
 **These are finite checks, not evidence.** 500 certificates are 500 bounded
 facts. None states or implies Collatz or Goldbach, and a passing build says

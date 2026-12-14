@@ -1,5 +1,11 @@
 # Draft correction for the PX-COL-002 preprint
 
+**Superseded 14 December 2026.** The 21-page preprint this note corrects was
+replaced by a 6-page note, `docs/paper/collatz-note/note.tex`, which also fixes
+the defects the 17 November review found in this revision (the "added after
+publication" wording, missing evidence, dropped caveats, the acknowledgements).
+The text below is kept as a record.
+
 **Applied 17 November 2026** at Mohammed's request. The revised PDF is
 `ProofX - Research Preprint (revised 2026-11-17).pdf` in Drive `Research/ProofX/`,
 and its source is `ProofX - arXiv source and evidence (revised 2026-11-17).zip` in

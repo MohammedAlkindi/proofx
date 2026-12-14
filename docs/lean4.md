@@ -15,6 +15,9 @@ explicit witnesses; they do not prove open conjectures.
 | `ProofX.lean` | Imports the root Lean modules. |
 | `ProofX/Certificates.lean` | Defines small certificate types for bounded Collatz and Goldbach checks. |
 | `ProofX/Status.lean` | Mirrors run-status semantics in Lean. |
+| `ProofX/Trajectory.lean` | Proves classical facts about ordinary-map trajectories in core Lean: the affine identity (`trajectory_expansion`), the Horner-constant and endpoint bounds (`hornerConstant_sharp`, `trajectory_endpoint_bounds`) and parity determination mod 2^h (`parityAt_congr`). These translate Terras (1976), Lagarias (1985) and Rozier-Terracol to the ordinary map; none is new mathematics, and no experiment depends on them. |
+| `ProofX/Audit.lean` | Walks real axiom dependencies during `lake build` and rejects anything outside the allowed axioms. |
+| `ProofX/Generated/LedgerCertificates.lean` | Generated finite certificates; never edit by hand. |
 | `.github/workflows/lean.yml` | Runs the root Lake build in CI. |
 
 `packages/germinal/` remains a separate vendored Lean project. Do not mix its

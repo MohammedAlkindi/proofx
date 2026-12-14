@@ -25,13 +25,29 @@
             <tr><th scope="row">536,870,912</th><td>107.53</td><td>1.251</td></tr>
           </tbody>
         </table></div>
-        <p>Growth exceeds uniform expectation on charged-transition yield in all three windows. It does not dominate simpler methods: prefix odd count is better in every window, ascending selection is more efficient in two, and local timings establish no wall-time speedup. The complete archive retains all controls and quotas.</p>
+        <p>Growth exceeds uniform expectation on charged-transition yield in all three windows. It does not dominate simpler methods: prefix odd count is better in every window, and local timings establish no wall-time speedup. The complete archive retains all controls and quotas.</p>
+        <p>A later rescoring found that the smaller-input tie rule decided 39.5% of the targets (5,935 of 15,024). Under tie-fair credit, where inputs tied at the threshold share the remaining slots, ascending selection's apparent advantage mostly disappears (yield 1.07 to 1.14 instead of 1.24 to 1.67), and odd count's margin over growth roughly halves. The prefix effect itself is the known random-walk drift: total stopping time rises by 18 to 20 steps per extra odd step in a 32-step prefix, close to the 18.7 the model predicts, and the prefix explains only about 20% of the variance.</p>
         <p>The independent checker recounted 300,000 fresh reference values and 903,168 selected records, including ranking, labels, quotas and work. This is an internally checked finite experiment, not external peer review or a proof of Collatz.</p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="/experiments/px-col-002/bundle.zip">Download source and data</a>
           <a class="btn" href="/experiments/px-col-002/README.txt">Protocol and reproduction</a>
           <a class="btn" href="/experiments/px-col-002/summary.json">All results</a>
           <a class="btn" href="/experiments/px-col-002/verification.json">Independent check</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="halving-study" class="section" aria-labelledby="halving-study-title">
+      <div class="container">
+        <p class="kicker">PX-COL-004 / frozen follow-up</p>
+        <h2 id="halving-study-title">Staged screening on 24 new windows</h2>
+        <p>PX-COL-004 compared successive halving (Karnin, Koren and Somekh, 2013), a standard method, with single-stage odd-count screening. Halving screens eight proposals per selection for 16 steps, then keeps half at 32 and a quarter at 64 steps. The protocol, study code and independent verifier were committed before any test label was computed.</p>
+        <p>With tie-fair credit, halving had higher target yield per charged ordinary step in all 24 windows from 3.5e7 to 2.5e11 (median ratio 1.196, range 1.086 to 1.297). Caveats: the schedule was chosen after inspecting the PX-COL-002 windows; halving uses twice the proposals and about 1.35 times the charged steps of the baseline; steps are not time, so no speed claim is made; and the task is a synthetic benchmark, not a record or verification search.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="https://github.com/MohammedAlkindi/proofx/blob/main/docs/experiments/px-col-004-results.md" target="_blank" rel="noopener">Results</a>
+          <a class="btn" href="https://github.com/MohammedAlkindi/proofx/blob/main/docs/experiments/px-col-004-protocol.md" target="_blank" rel="noopener">Frozen protocol</a>
+          <a class="btn" href="/experiments/px-col-004/test/summary.json">All results (JSON)</a>
+          <a class="btn" href="/experiments/px-col-004/README.txt">Reproduction</a>
         </div>
       </div>
     </section>

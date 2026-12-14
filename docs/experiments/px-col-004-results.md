@@ -3,8 +3,9 @@
 Run 16 November 2026 under the protocol frozen at
 `13716c5d099bb291a6959a67986ed2eaa1d62585`
 ([protocol](px-col-004-protocol.md)). The test output is in
-`src/experiments/px-col-004/test/`, with the independent verifier log in
-`verification.log`. Selections were hashed before any total stopping time was
+`src/experiments/px-col-004/test/`. The verifier log was not committed
+(`*.log` is ignored); rerun the study and the verifier with
+`python scripts/reproduce_collatz_note.py`. Selections were hashed before any total stopping time was
 computed: SHA-256 `f05e206bd34fb938a35e16b5c7794e9a99cc30441bb26bb42a8c175bd44d4162`.
 
 ## Primary endpoint: met
@@ -80,23 +81,24 @@ including the overflow path for large iterates.
   charged, staged prefix screening beats single-stage odd-count screening on 24
   prespecified windows from 3.5e7 to 2.5e11.
 * The mechanism is the one the review predicted. Longer prefixes predict better
-  (R^2 about 0.2 at 32 steps, about 0.4 at 64), and halving pays for the long
-  prefix only on survivors. Successive halving itself is a standard
-  elimination method for best-arm identification and hyperparameter search
-  (Karnin, Koren and Somekh, ICML 2013, PMLR 28:1238-1246; Jamieson and Talwalkar,
-  arXiv:1502.07943). To our knowledge it has not been applied to selecting
-  integers with long Collatz total stopping time. Collatz record and
-  verification searches abandon candidates early, but only by exact rules:
-  dropping below the start, residue and coalescence sieves, or a certified bound
-  against a known record (Leavens and Vermeulen 1992, Lemma 20; Roosendaal's
-  cut-off). None ranks by a prefix statistic. The closest relatives are
-  racing, multilevel splitting, and Applegate and Lagarias's backward search by
-  odd-step ratio (review, Section 1b). The new part is the application and the
+  (R^2 0.17 to 0.22 at 32 steps, 0.34 to 0.43 at 64, in the PX-COL-002 test
+  windows), and halving pays for the long prefix only on survivors.
+* No novelty is claimed (revised 14 December 2026). Both ingredients are known:
+  the prefix effect is the drift of the standard random-walk model, and
+  successive halving is a standard elimination method for best-arm
+  identification and hyperparameter search (Karnin, Koren and Somekh, ICML 2013;
+  Jamieson and Talwalkar, arXiv:1502.07943). Collatz record and verification
+  searches use exact rules instead (Leavens and Vermeulen 1992; Oliveira e Silva
+  1999), and want exact maxima, so this result has no demonstrated use there.
+  The contribution is the cost-accounted, frozen and independently checked
   measurement.
-* Step counts do not price bit width, sorting or interpreter overhead. A
-  record-search implementation may find that the checks cost more than they
-  save; the cuda-collatz author reported this for exact record pruning. No
+* Step counts do not price bit width, sorting or interpreter overhead. No
   wall-time claim is made.
+* Halving draws twice the proposals of odd32 and pays about 1.35 times its
+  charged work. No flat policy with the same pool or the same work was
+  prespecified. odd64 pays about the same work (median ratio 1.02); a post hoc
+  comparison, not a prespecified endpoint, has halving ahead of it in 24 of 24
+  windows (median 1.217).
 * Labels are fixed, so the 32 seeds measure algorithmic variation only. No
   statement is made about inputs outside the windows, about record delays, or
   about the conjecture.
