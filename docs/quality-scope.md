@@ -20,6 +20,9 @@ ECE boundary. These checks are implementation evidence, not research validation.
 | Unified CLI | types, coverage | Add command-level contract tests for legacy commands; benchmark execution already has a subprocess integration test. |
 | Germinal | separate project | Use its own toolchain, tests, and operating rules. |
 
+Known broken on 2026-12-14: `prime_echos.py` fails to import with the pinned sympy, and the LaTeX report in
+`zero_properties.py` raises `KeyError`. Neither feeds a published result.
+
 No exclusions or coverage thresholds were expanded for the workbench. For new
 experiments, publish a protocol and checker, then add one small reference case
 before a large run. A model-generated explanation or a passing test suite is

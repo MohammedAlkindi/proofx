@@ -271,7 +271,7 @@ def _build_correlate(sub: argparse._SubParsersAction) -> None:
 
 def _cmd_riemann(args: argparse.Namespace) -> int:
     _setup_logging(args.log_level, args.log_file)
-    print("Launching ReimannX ZeroProperties verifier...")
+    print("ReimannX ZeroProperties configuration (this command runs no verification)")
     from codebase.reimannx.zero_properties.zero_properties import ConfigManager
 
     cfg = ConfigManager()
@@ -282,7 +282,7 @@ def _cmd_riemann(args: argparse.Namespace) -> int:
 
 
 def _build_riemann(sub: argparse._SubParsersAction) -> None:
-    p = sub.add_parser("riemann", help="Riemann zero-property verifier")
+    p = sub.add_parser("riemann", help="show the Riemann zero-property configuration")
     _add_common_args(p)
     p.set_defaults(func=_cmd_riemann)
 
