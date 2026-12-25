@@ -66,7 +66,7 @@ On Windows, use `scripts/cleanup.ps1 -Deep` to remove local caches, coverage out
 - Do not reorganize or reformat anything under `packages/germinal/` as a side effect of a ProofX-root change.
 - No hardcoded secrets. `.env` files are ignored; `.env.example` files are allowed.
 - Root Lean artifacts follow the same "unrefuted != proved" discipline as the Python side (`docs/lean4.md`): no accepted proof may contain `sorry`, `admit`, an unsound `axiom`, `unsafe` code added to bypass an obligation, or `native_decide`.
-- `native_decide` is barred by name. It trusts the compiler instead of the kernel, via `Lean.ofReduceBool` and `Lean.trustCompiler`, and introduces both without the token `axiom` ever appearing in the source. `ProofX/Audit.lean` enforces this at build time by walking real axiom dependencies; do not weaken `allowedAxioms` to make a proof go through.
+- `native_decide` is barred by name. It trusts the compiler instead of the kernel through an added axiom, introduced without the token `axiom` ever appearing in the source. The axiom's name depends on the Lean version: on the pinned v4.31.0 there is one per `native_decide` call, named after the theorem (for a theorem `nd`, `nd._native.native_decide.ax_1_1`); before v4.29 it was `Lean.ofReduceBool` with `Lean.trustCompiler`. `ProofX/Audit.lean` enforces this at build time by walking real axiom dependencies against an allowlist, so the name does not matter; do not weaken `allowedAxioms` to make a proof go through.
 
 ## Known gaps
 

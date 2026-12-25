@@ -184,8 +184,11 @@ nothing about either conjecture.
 
 Every proof closes with `decide`, so the Lean **kernel** checks it.
 `native_decide` is barred: it evaluates via compiled native code and trusts the
-result through `Lean.ofReduceBool` and `Lean.trustCompiler`, which would widen
-the trusted base to the compiler and runtime. `ProofX/Audit.lean` enforces this
+result through an added axiom, which would widen the trusted base to the
+compiler and runtime. The axiom's name depends on the Lean version: on the
+pinned v4.31.0 there is one per `native_decide` call, named after the theorem
+(for a theorem `nd`, `nd._native.native_decide.ax_1_1`); before v4.29 it was
+`Lean.ofReduceBool` with `Lean.trustCompiler`. `ProofX/Audit.lean` enforces this
 during `lake build` by walking each theorem's real axiom dependencies — a
 textual scan cannot see an axiom introduced by a tactic.
 

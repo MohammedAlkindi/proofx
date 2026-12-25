@@ -68,9 +68,13 @@ A root Lean artifact is acceptable only when all of the following are true:
   code introduced to bypass a proof obligation, or `native_decide`.
 - Every proof is closed by the kernel. `native_decide` is barred specifically:
   it compiles the proposition to native code, evaluates it, and trusts the
-  result through `Lean.ofReduceBool` and `Lean.trustCompiler`, widening the
-  trusted computing base to the Lean compiler and runtime. "Lean checked this"
-  must not quietly mean "the Lean compiler evaluated this."
+  result through an added axiom, widening the trusted computing base to the
+  Lean compiler and runtime. The axiom's name depends on the Lean version: on
+  the pinned v4.31.0 there is one per `native_decide` call, named after the
+  theorem (for a theorem `nd`, `nd._native.native_decide.ax_1_1`); before v4.29
+  it was `Lean.ofReduceBool` with `Lean.trustCompiler`. The audit allows only
+  three named axioms, so it rejects these whatever their names. "Lean checked this" must not quietly mean
+  "the Lean compiler evaluated this."
 - Any Python-generated certificate has a deterministic exporter and a documented
   schema.
 - Public copy names the finite scope of the certificate.
