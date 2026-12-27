@@ -126,7 +126,7 @@ function KatexCSS() {
     cssInjected = true;
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
+    link.href = "https://cdn.jsdelivr.net/npm/katex@0.18.10/dist/katex.min.css";
     document.head.appendChild(link);
   }, []);
   return null;
